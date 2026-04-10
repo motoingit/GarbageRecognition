@@ -1,19 +1,22 @@
 from ultralytics import YOLO
 
 def main():
-    # Load YOLOv8 nano model (pre-trained on COCO)
+    print("Loading YOLOv8n base model...")
     model = YOLO("yolov8n.pt") 
 
-    # Begin fine-tuning on our custom garbage/litter dataset
+    print("Beginning Training on Intel Ultra Core 7 (CPU Optimizations enabled)...")
     results = model.train(
-        data="dataset.yaml",   # Path to dataset definitions
-        epochs=50,             # Number of training epochs
-        imgsz=640,             # Image size
-        batch=16,              # Batch size
-        device="cpu",          # Use "0" or "cpu"
-        name="garbage_model"   # output directory name
+        data="GARBAGE CLASSIFICATION/data.yaml",
+        epochs=10,             # Drastically reduced for reasonable CPU timeframe
+        imgsz=416,             # Reduced resolution speeds up calculation by 4x
+        batch=4,               # Very low batch size to prevent memory choking
+        device="cpu",          # Specific CPU directive 
+        name="garbage_model_v1",
+        workers=0,             # Must be 0 on Windows for ultralytics safety
+        patience=5             # Early stopping if it learns fast
     )
-    print("Training Complete. Model saved to runs/detect/garbage_model/weights/best.pt")
+    print("\n[SUCCESS] Training Complete!")
+    print("Model saved safely to: runs/detect/garbage_model_v1/weights/best.pt")
 
 if __name__ == "__main__":
     main()

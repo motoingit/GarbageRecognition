@@ -18,3 +18,7 @@ The Training: You run the script model_training/train.py. This script loads the 
 The Deployment: When training is done, it spits out a file called best.pt (your custom weights). You simply copy that file into your backend and change self.model = YOLO('yolov8n.pt') to self.model = YOLO('best.pt') inside detection.py.
 Boom! Your system is now a highly specialized smart garbage detection engine. Do you want to dive straight into getting a dataset and training the AI now, or did you want to play around with the Next.js visual dashboard first?
 
+
+
+
+(Important Note on "Human for littering"): If we train a neural network purely on this Kaggle dataset, it will literally "forget" what humans look like permanently! This is scientifically called Catastrophic Forgetting. To solve this later, I will simply code your detection pipeline to run a dual-headed model: it will use standard yolov8n.pt exclusively to track people, while using your custom best.pt exclusively to identify the trash!
