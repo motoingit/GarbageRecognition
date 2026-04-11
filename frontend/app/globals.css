@@ -108,6 +108,10 @@ body {
   border-left-color: var(--accent-blue);
 }
 
+.alert-card.type-garbage_pile {
+  border-left-color: #ff9800; /* Orange for piles */
+}
+
 .alert-header {
   display: flex;
   justify-content: space-between;

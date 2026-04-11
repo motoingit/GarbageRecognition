@@ -20,23 +20,27 @@ export default function Dashboard() {
     // Fetch events every 3 seconds
     const fetchEvents = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/events?limit=20");
+        /// Magically supports BOTH localhost and wifiURL cleanly
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+        const res = await fetch(`http://${host}:8000/api/events?limit=20`);
         const data = await res.json();
-        
+
         if (data.events && data.events.length > 0) {
-           const latestEvent = data.events[0];
-           
-           if (lastEventId !== latestEvent.timestamp) {
-               if (lastEventId !== null) {
-                   if (latestEvent.event_type === "littering") {
-                        toast.error("🚨 LITTERING VIOLATION DETECTED!");
-                   } else if (latestEvent.event_type === "garbage") {
-                        toast.warning("🗑️ New garbage detected.");
-                   }
-               }
-               setLastEventId(latestEvent.timestamp);
-           }
-           setEvents(data.events);
+          const latestEvent = data.events[0];
+
+          if (lastEventId !== latestEvent.timestamp) {
+            if (lastEventId !== null) {
+              if (latestEvent.event_type === "littering") {
+                toast.error("🚨 LITTERING VIOLATION DETECTED!");
+              } else if (latestEvent.event_type === "garbage_pile") {
+                toast.error("⚠️ MASSIVE GARBAGE PILE DETECTED!");
+              } else if (latestEvent.event_type === "garbage") {
+                toast.warning("🗑️ New garbage detected.");
+              }
+            }
+            setLastEventId(latestEvent.timestamp);
+          }
+          setEvents(data.events);
         }
       } catch (err) {
         console.warn("Backend offline. Awaiting fastAPI server...");
@@ -50,7 +54,7 @@ export default function Dashboard() {
   return (
     <main className="dashboard-container">
       <ToastContainer position="top-right" theme="dark" pauseOnHover={false} />
-      
+
       {/* Full Screen Map View */}
       <section className="map-section">
         <MapComponent events={events} />
@@ -60,8 +64,8 @@ export default function Dashboard() {
       {sidebarOpen ? (
         <aside className="alerts-sidebar">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-color)", paddingBottom: "0.75rem", marginBottom: "0.5rem" }}>
-              <h2 style={{ borderBottom: "none", margin: 0, padding: 0 }}>Live Detections</h2>
-              <button onClick={() => setSidebarOpen(false)} style={{ background: "none", color: "var(--text-muted)", border: "none", cursor: "pointer", fontSize: "1.5rem" }}>×</button>
+            <h2 style={{ borderBottom: "none", margin: 0, padding: 0 }}>Live Detections</h2>
+            <button onClick={() => setSidebarOpen(false)} style={{ background: "none", color: "var(--text-muted)", border: "none", cursor: "pointer", fontSize: "1.5rem" }}>×</button>
           </div>
           {events.length === 0 ? (
             <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", textAlign: "center", marginTop: "2rem" }}>No events logged yet. Awaiting camera stream.</p>
@@ -81,10 +85,10 @@ export default function Dashboard() {
         </aside>
       ) : (
         <button className="sidebar-toggle-btn" onClick={() => setSidebarOpen(true)}>
-            ☰ View Alerts
+          ☰ View Alerts
         </button>
       )}
-      
+
       {/* Floating Stream Overlay Thumbnail */}
       <div className="video-feed">
         {STREAM_URL ? (

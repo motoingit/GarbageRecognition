@@ -18,9 +18,9 @@ def main():
     print("Initialising Laptop Camera with DeepSORT and Heuristics...")
     cap = cv2.VideoCapture(0)
     
-    # Try to force 720p HD resolution for much clearer camera output
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    # Setting to standard definition (640x480) heavily stops video lag while CPU is busy training
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     
     if not cap.isOpened():
         print("Error: Could not open laptop camera.")
@@ -36,11 +36,17 @@ def main():
     known_garbage_ids = set()
 
     print("Camera active. Press 'q' to quit.")
+    frame_count = 0
     while True:
         try:
             ret, frame = cap.read()
             if not ret:
                 break
+                
+            frame_count += 1
+            # Skip every alternate frame to double the FPS while background training is eating CPU
+            if frame_count % 2 == 0:
+                continue
                 
             # Get raw YOLO detections
             detections, annotated_frame = detector.analyze_frame(frame)
@@ -54,12 +60,24 @@ def main():
             is_littering = False
             littering_evidence = []
             
+            # --- GARBAGE CLUSTERING HEURISTIC ---
+            is_pile = False
+            if len(garbages) >= 4:
+                # Create a master bounding box encompassing all pieces
+                min_x = int(min([g["bbox"][0] for g in garbages]))
+                min_y = int(min([g["bbox"][1] for g in garbages]))
+                max_x = int(max([g["bbox"][2] for g in garbages]))
+                max_y = int(max([g["bbox"][3] for g in garbages]))
+                
+                cv2.rectangle(annotated_frame, (min_x, min_y), (max_x, max_y), (0, 165, 255), 4) # Orange Box
+                cv2.putText(annotated_frame, "[GARBAGE PILE]", (min_x, min_y - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 3)
+                is_pile = True
+            
             # SPAWNING PROXIMITY HEURISTIC:
             for g in garbages:
                 g_id = g["track_id"]
                 if g_id not in known_garbage_ids:
                     # This is newly spawned garbage!
-                    # Was it near a person?
                     for p in people:
                         dist = calculate_distance(g["bbox"], p["bbox"])
                         if dist < 300: # Threshold radius in pixels
@@ -78,9 +96,16 @@ def main():
 
             # Send Alert API Logic
             current_time = time.time()
-            if (is_littering or len(garbages) > 0) and (current_time - last_alert_time > COOLDOWN_SECONDS):
-                event_type = "littering" if is_littering else "garbage"
-                classes_to_send = littering_evidence if is_littering else [g["class"] for g in garbages]
+            if (is_pile or is_littering or len(garbages) > 0) and (current_time - last_alert_time > 5):
+                if is_pile:
+                    event_type = "garbage_pile"
+                    classes_to_send = list(set([g["class"] for g in garbages]))
+                elif is_littering:
+                    event_type = "littering"
+                    classes_to_send = littering_evidence
+                else:
+                    event_type = "garbage"
+                    classes_to_send = [g["class"] for g in garbages]
                 
                 print(f"Triggering {event_type.upper()} Alert! Detected: {classes_to_send}")
                 try:

@@ -2,11 +2,12 @@ from ultralytics import YOLO
 
 def main():
     print("Loading YOLOv8n base model...")
-    model = YOLO("yolov8n.pt") 
+    model_path = r"e:\My_Projects\HardProjects\model_training\models\yolov8n.pt"
+    model = YOLO(model_path) 
 
     print("Beginning Training on Intel Ultra Core 7 (CPU Optimizations enabled)...")
     results = model.train(
-        data="GARBAGE CLASSIFICATION/data.yaml",
+        data="e:/My_Projects/HardProjects/model_training/GARBAGE CLASSIFICATION/data.yaml",
         epochs=10,             # Drastically reduced for reasonable CPU timeframe
         imgsz=416,             # Reduced resolution speeds up calculation by 4x
         batch=4,               # Very low batch size to prevent memory choking

@@ -1,6 +1,7 @@
 import traceback
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning, module="deep_sort_realtime.embedder.embedder_pytorch")
+
 try:
     from deep_sort_realtime.deepsort_tracker import DeepSort
 except ImportError:
